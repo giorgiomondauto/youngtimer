@@ -1,0 +1,6 @@
+# Alternativa a GitHub Actions: Netlify legge questo file e pubblica a ogni commit su main.
+[build]
+  command = "npm test && node scripts/fetch-photos.mjs"
+  publish = "public"
+[build.environment]
+  NODE_VERSION = "22"
