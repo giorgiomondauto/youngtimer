@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="56 -39 292 292" aria-hidden="true"><g><defs><clipPath id="c1"><path d="M84.0,146.0 Q76,146 72.4,138.8 L69.0,132.0 Q62,118 71.0,103.0 L71.0,103.0 Q80,88 102.0,70.0 L102.0,70.0 Q124,52 157.0,49.0 L157.0,49.0 Q190,46 214.0,68.0 L229.2,81.9 Q238,90 249.8,92.0 L286.5,98.3 Q320,104 329.0,114.0 L331.3,116.6 Q338,124 336.2,133.8 L335.1,140.1 Q334,146 328.0,146.0Z"/></clipPath></defs>
+  
+  <path d="M84.0,146.0 Q76,146 72.4,138.8 L69.0,132.0 Q62,118 71.0,103.0 L71.0,103.0 Q80,88 102.0,70.0 L102.0,70.0 Q124,52 157.0,49.0 L157.0,49.0 Q190,46 214.0,68.0 L229.2,81.9 Q238,90 249.8,92.0 L286.5,98.3 Q320,104 329.0,114.0 L331.3,116.6 Q338,124 336.2,133.8 L335.1,140.1 Q334,146 328.0,146.0Z" fill="#f5c21b"/>
+  <g clip-path="url(#c1)"><rect x="0" y="122" width="400" height="40" fill="#b08c13"/><path d="M0,96 H400 V99 H0Z" fill="#f8d664" opacity=".75"/>
+  <circle cx="106" cy="146" r="27" fill="#14191b"/><circle cx="306" cy="146" r="27" fill="#14191b"/></g>
+  
+  <path d="M103.0,88.0 Q98,88 101.7,84.6 L124.3,63.4 Q128,60 133.0,59.5 L185.0,54.5 Q190,54 193.7,57.4 L224.3,85.6 Q228,89 223.0,89.0Z" fill="#26363b"/>
+  <path d="M142,60 L162,60 L142,89 L122,89Z" fill="#fff" opacity=".14"/>
+  <rect x="157.5" y="57" width="5" height="33" fill="#f5c21b"/>
+  <path d="M100,91 V116" stroke="#b08c13" stroke-width="1.6"/><path d="M160,91 V142" stroke="#b08c13" stroke-width="1.6"/><path d="M232,91 V142" stroke="#b08c13" stroke-width="1.6"/>
+  <rect x="106" y="102" width="13" height="3" rx="1.5" fill="#e8eced"/><rect x="167" y="102" width="13" height="3" rx="1.5" fill="#e8eced"/>
+  <circle cx="321" cy="112" r="8" fill="#fff6d2" stroke="#e8eced" stroke-width="2.5"/><rect x="64" y="107" width="7" height="13" rx="2" fill="#c5262c"/>
+  <rect x="59" y="127" width="26" height="6" rx="3" fill="#e3e8e9"/><rect x="315" y="127" width="26" height="6" rx="3" fill="#e3e8e9"/>
+  <circle cx="106" cy="146" r="22" fill="#1d2326"/><circle cx="106" cy="146" r="14.520000000000001" fill="#d9dedf"/><circle cx="106" cy="146" r="10.454400000000001" fill="#aeb7b9"/><circle cx="106" cy="146" r="6.098400000000001" fill="#eef1f1"/><circle cx="306" cy="146" r="22" fill="#1d2326"/><circle cx="306" cy="146" r="14.520000000000001" fill="#d9dedf"/><circle cx="306" cy="146" r="10.454400000000001" fill="#aeb7b9"/><circle cx="306" cy="146" r="6.098400000000001" fill="#eef1f1"/></g></svg>

@@ -1,0 +1,84 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function text(v, max) { return v is string && v.size() <= max; }
+    function sellerOf(id) { return get(/databases/$(database)/documents/listings/$(id)).data.sellerId; }
+
+    function validListing(d) {
+      return d.keys().hasOnly(['versionId','custom','year','km','price','country','city','owners','cond','orig','color','hex','trim','gearbox','options','interventi','restauri','certificazioni','documenti','description','cover','sellerId','sellerName','status','soldPrice','createdAt'])
+        && d.year is int && d.year >= 1885 && d.year <= 2100
+        && d.km is int && d.km >= 0 && d.km < 3000000
+        && d.price is int && d.price > 0 && d.price < 100000000
+        && text(d.country, 40) && text(d.city, 80) && text(d.color, 40) && text(d.description, 4000)
+        && d.interventi is map && d.interventi.size() <= 20
+        && d.restauri is map && d.certificazioni is list && d.documenti is list && d.options is list
+        && (d.cover == '' || (text(d.cover, 120000) && d.cover.matches('data:image/(jpeg|png|webp);base64,.*')))
+        && d.status in ['attivo', 'venduto'];
+    }
+
+    match /listings/{id} {
+      allow read: if true;
+      allow create: if signedIn() && validListing(request.resource.data)
+        && request.resource.data.sellerId == request.auth.uid
+        && request.resource.data.status == 'attivo'
+        && text(request.resource.data.sellerName, 60)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isMe(resource.data.sellerId) && validListing(request.resource.data)
+        && request.resource.data.sellerId == resource.data.sellerId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (request.resource.data.status == 'attivo' || (request.resource.data.soldPrice is int && request.resource.data.soldPrice > 0));
+      allow delete: if isMe(resource.data.sellerId);
+
+      match /photos/{n} {
+        allow read: if true;
+        allow create, update: if isMe(sellerOf(id)) && n.matches('[0-7]')
+          && request.resource.data.keys().hasOnly(['data', 'order'])
+          && request.resource.data.order is int
+          && text(request.resource.data.data, 700000)
+          && request.resource.data.data.matches('data:image/(jpeg|png|webp);base64,.*');
+        allow delete: if isMe(sellerOf(id));
+      }
+      // Telefono ed email del venditore: solo per utenti registrati.
+      match /private/contact {
+        allow read: if signedIn();
+        allow write: if isMe(sellerOf(id))
+          && (request.method == 'delete' || (request.resource.data.keys().hasOnly(['phone', 'email']) && text(request.resource.data.phone, 30) && text(request.resource.data.email, 120)));
+      }
+    }
+
+    match /messages/{id} {
+      allow read: if isMe(resource.data.buyerId) || isMe(resource.data.sellerId);
+      allow create: if isMe(request.resource.data.buyerId)
+        && request.resource.data.keys().hasOnly(['listingId', 'title', 'sellerId', 'buyerId', 'buyerName', 'buyerEmail', 'text', 'at'])
+        && request.resource.data.sellerId == sellerOf(request.resource.data.listingId)
+        && request.resource.data.buyerEmail == request.auth.token.email
+        && text(request.resource.data.buyerName, 60) && text(request.resource.data.title, 160)
+        && text(request.resource.data.text, 2000) && request.resource.data.text.size() > 0
+        && request.resource.data.at == request.time;
+      allow delete: if isMe(resource.data.buyerId) || isMe(resource.data.sellerId);
+      allow update: if false;
+    }
+
+    match /users/{uid} {
+      match /favorites/{id} { allow read, write: if isMe(uid); }
+      // Acquisti SIMULATI. Con i pagamenti veri questa scrittura va tolta:
+      // solo il webhook del fornitore, lato server, deve poter creare acquisti.
+      match /purchases/{id} {
+        allow read: if isMe(uid);
+        allow create: if isMe(uid) && request.resource.data.simulated == true
+          && request.resource.data.keys().hasOnly(['plan', 'level', 'subject', 'simulated', 'at'])
+          && request.resource.data.at == request.time;
+      }
+    }
+
+    // Segnali di domanda anonimi: si scrivono dal sito, si leggono solo lato server.
+    match /events/{id} {
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['type', 'versionId', 'at'])
+        && request.resource.data.type in ['search', 'view', 'favorite', 'contact']
+        && text(request.resource.data.versionId, 60) && request.resource.data.at == request.time;
+      allow read, update, delete: if false;
+    }
+  }
+}
