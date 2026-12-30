@@ -74,6 +74,7 @@ async function resize(file, max, limit) {
   for (let i = 0; i < 8; i++) { const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); out = c.toDataURL('image/jpeg', q); if (out.length < limit) break; k *= .85; q -= .05; }
   if (out.length >= limit) throw new Error('foto troppo grande'); return out;
 }
+const toBlob = u => new Blob([Uint8Array.from(atob(u.slice(u.indexOf(',') + 1)), x => x.charCodeAt(0))], { type: u.slice(5, u.indexOf(';')) });
 function drawThumbs() { const t = $('#thumbs'); if (t) t.innerHTML = (state.sell.photos || []).map((p, i) => `<figure><img src="${imgOk(p)}" alt="Foto ${i + 1}"><button type="button" data-act="rmphoto" data-i="${i}" aria-label="Togli la foto ${i + 1}">×</button></figure>`).join(''); }
 const HEX = { ross: '#c4242b', blu: '#2a4a7f', azzurr: '#6ba6cf', verd: '#2b5f49', giall: '#efc22b', ner: '#25282c', bianc: '#eef0ef', grig: '#7d868a', argent: '#aab1b5', aranc: '#df651f', marron: '#6a4a35', beig: '#d6c7a5' };
 const ART = { Cabrio: 'spider', 'Coupé': 'coupe', Berlina: 'sedan', Compatta: 'hatch', Utilitaria: 'city' };
@@ -97,7 +98,7 @@ async function publish(form) {
   try {
     const hex = Object.entries(HEX).find(([k]) => c.color.toLowerCase().includes(k))?.[1] || '#7b8a8a', other = c.versionId === 'altra';
     let cover = '';
-    if (c.photos.length) cover = await resize(await (await fetch(c.photos[0])).blob(), 640, 110000);
+    if (c.photos.length) cover = await resize(toBlob(c.photos[0]), 640, 110000);
     const rec = { versionId: other ? null : c.versionId, custom: other ? { ...c.custom, art: ART[c.custom.body] || 'sedan' } : null, year: c.year, km: c.km, price: c.price, country: c.country, city: c.city, owners: c.owners, cond: c.cond, orig: c.orig, color: c.color, hex, trim: c.trim || '', gearbox: c.gearbox, options: c.options, interventi: c.interventi, restauri: c.restauri, certificazioni: c.certificazioni, documenti: c.documenti, description: c.description, cover };
     if (c.id) rec.id = c.id;
     const id = await store.saveListing(rec, c.photos, c.contact);
