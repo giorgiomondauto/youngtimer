@@ -1,41 +1,30 @@
-# A ogni commit su main: test, prova delle regole di sicurezza, foto, pubblicazione su Firebase.
-# Servono una volta sola, in Settings > Secrets and variables > Actions:
-#   Secret    FIREBASE_SERVICE_ACCOUNT  chiave JSON del service account
-#   Variable  FIREBASE_PROJECT_ID       ID del progetto Firebase
+# A ogni commit su main: test, foto e pubblicazione su GitHub Pages.
+# Serve una volta sola: Settings > Pages > Source: GitHub Actions.
+# Firebase è facoltativo: parte solo quando esiste la variable FIREBASE_PROJECT_ID
+# (e il secret FIREBASE_SERVICE_ACCOUNT con la chiave JSON). Vedi README.
 name: Test e deploy
 on:
   push: { branches: [main] }
   pull_request:
   workflow_dispatch:
 permissions: { contents: read }
-concurrency: { group: "deploy-${{ github.ref }}", cancel-in-progress: false }
+concurrency: { group: "sito-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
       - run: npm test
-      - run: npm install --no-save --no-audit --no-fund firebase@13.5.1 @firebase/rules-unit-testing firebase-tools@16.0.1
-      - run: npx firebase emulators:exec --only firestore --project demo-youngtimer "node --test tests/rules/rules.mjs"
-  deploy:
+
+  build:
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    env:
-      PROJECT: ${{ vars.FIREBASE_PROJECT_ID }}
+    timeout-minutes: 15
     steps:
-      - name: Controlla la configurazione
-        env:
-          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: |
-          if [ -z "$KEY" ] || [ -z "$PROJECT" ]; then
-            echo "::error::Mancano FIREBASE_SERVICE_ACCOUNT o FIREBASE_PROJECT_ID. Vedi README, passo 2."; exit 1
-          fi
-          printf '%s' "$KEY" > "$RUNNER_TEMP/sa.json"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
@@ -45,9 +34,44 @@ jobs:
           key: foto-${{ hashFiles('scripts/fetch-photos.mjs', 'public/js/data/versions.js') }}
       - name: Scarica le foto con licenza libera
         run: node scripts/fetch-photos.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: public }
+
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
+
+  firebase:
+    needs: test
+    if: vars.FIREBASE_PROJECT_ID != '' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PROJECT: ${{ vars.FIREBASE_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm install --no-save --no-audit --no-fund firebase@13.5.1 @firebase/rules-unit-testing firebase-tools@16.0.1
+      - name: Prova le regole di sicurezza
+        run: npx firebase emulators:exec --only firestore --project demo-youngtimer "node --test tests/rules/rules.mjs"
+      - name: Scarica le foto con licenza libera
+        run: node scripts/fetch-photos.mjs
       - name: Pubblica
         env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
-        run: npx --yes firebase-tools@16.0.1 deploy --only hosting,firestore --project "$PROJECT" --non-interactive
+        run: |
+          if [ -z "$KEY" ]; then echo "::error::Manca il secret FIREBASE_SERVICE_ACCOUNT. Vedi README."; exit 1; fi
+          printf '%s' "$KEY" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          npx firebase deploy --only hosting,firestore --project "$PROJECT" --non-interactive
       - if: always()
         run: rm -f "$RUNNER_TEMP/sa.json"

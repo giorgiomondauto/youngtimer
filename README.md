@@ -13,7 +13,15 @@ npm test
 
 Senza Firebase il sito parte in modalità demo: accesso senza password e dati salvati solo nel browser.
 
-## Mettere online (una volta sola)
+## Online con GitHub Pages
+
+In Settings > Pages scegli **Source: GitHub Actions** (una volta sola). Da lì ogni commit su `main` esegue i test e pubblica il sito su https://giorgiomondauto.github.io/youngtimer/. Con una repo privata serve GitHub Pro. Il sito è pubblico anche se la repo è privata.
+
+Su GitHub Pages il sito gira in modalità demo: annunci, messaggi e preferiti restano nel browser di chi li crea.
+
+## Passare a Firebase (quando serve)
+
+Serve per avere accesso vero e annunci condivisi tra tutti i visitatori.
 
 1. **Progetto Firebase.** Su https://console.firebase.google.com crea un progetto e aggiungi un'**app web** con Firebase Hosting. Attiva **Firestore** (modalità produzione, area `eur3`) e, in **Authentication**, i metodi Google ed Email/password. Basta il piano gratuito.
 2. **Deploy automatico.** In Google Cloud, IAM, crea un service account con i ruoli *Firebase Admin* e *Service Usage Consumer*, poi scarica la chiave JSON. In GitHub, Settings > Secrets and variables > Actions:
